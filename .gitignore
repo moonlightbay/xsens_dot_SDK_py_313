@@ -1,0 +1,30 @@
+# Build outputs
+build/
+dist/
+*.egg-info/
+
+# Python cache
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Editor files
+.idea/
+.vscode/
+
+# Local runtime artifacts
+logfile_*.csv
+
+# Vendor SDK content that should not be pushed to a public repo
+include/
+lib/
+SDK Files/
+XDPC SDK/
+examples/
+
