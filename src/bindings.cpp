@@ -173,6 +173,168 @@ private:
     XsEuler value_{};
 };
 
+class Vector {
+public:
+    Vector() = default;
+
+    explicit Vector(const XsVector& value)
+        : value_(value)
+    {
+    }
+
+    const XsVector& native() const
+    {
+        return value_;
+    }
+
+    size_t size() const
+    {
+        return static_cast<size_t>(value_.size());
+    }
+
+    bool empty() const
+    {
+        return value_.empty();
+    }
+
+    double at(size_t index) const
+    {
+        if (index >= size()) {
+            throw std::out_of_range("XsVector index out of range");
+        }
+        return value_.value(static_cast<XsSize>(index));
+    }
+
+private:
+    XsVector value_{};
+};
+
+class Quaternion {
+public:
+    Quaternion() = default;
+
+    explicit Quaternion(const XsQuaternion& value)
+        : value_(value)
+    {
+    }
+
+    const XsQuaternion& native() const
+    {
+        return value_;
+    }
+
+private:
+    XsQuaternion value_{};
+};
+
+class Matrix {
+public:
+    Matrix() = default;
+
+    explicit Matrix(const XsMatrix& value)
+        : value_(value)
+    {
+    }
+
+    const XsMatrix& native() const
+    {
+        return value_;
+    }
+
+private:
+    XsMatrix value_{};
+};
+
+class CalibratedData {
+public:
+    CalibratedData() = default;
+
+    explicit CalibratedData(const XsCalibratedData& value)
+        : value_(value)
+    {
+    }
+
+    const XsCalibratedData& native() const
+    {
+        return value_;
+    }
+
+private:
+    XsCalibratedData value_{};
+};
+
+class Pressure {
+public:
+    Pressure() = default;
+
+    explicit Pressure(const XsPressure& value)
+        : value_(value)
+    {
+    }
+
+    const XsPressure& native() const
+    {
+        return value_;
+    }
+
+private:
+    XsPressure value_{};
+};
+
+class AnalogInData {
+public:
+    AnalogInData() = default;
+
+    explicit AnalogInData(const XsAnalogInData& value)
+        : value_(value)
+    {
+    }
+
+    const XsAnalogInData& native() const
+    {
+        return value_;
+    }
+
+private:
+    XsAnalogInData value_{};
+};
+
+class Range {
+public:
+    Range() = default;
+
+    explicit Range(const XsRange& value)
+        : value_(value)
+    {
+    }
+
+    const XsRange& native() const
+    {
+        return value_;
+    }
+
+private:
+    XsRange value_{};
+};
+
+class TimeInfo {
+public:
+    TimeInfo() = default;
+
+    explicit TimeInfo(const XsTimeInfo& value)
+        : value_(value)
+    {
+    }
+
+    const XsTimeInfo& native() const
+    {
+        return value_;
+    }
+
+private:
+    XsTimeInfo value_{};
+};
+
 class FilterProfile {
 public:
     FilterProfile() = default;
@@ -1470,6 +1632,95 @@ PYBIND11_MODULE(_core, m)
         .def("y", [](const Euler& self) { return self.native().y(); })
         .def("z", [](const Euler& self) { return self.native().z(); });
 
+    py::class_<Vector>(m, "XsVector")
+        .def(py::init<>())
+        .def("empty", &Vector::empty)
+        .def("size", &Vector::size)
+        .def("__len__", &Vector::size)
+        .def("__getitem__", [](const Vector& self, size_t index) {
+            return self.at(index);
+        })
+        .def("x", [](const Vector& self) { return self.at(0); })
+        .def("y", [](const Vector& self) { return self.at(1); })
+        .def("z", [](const Vector& self) { return self.at(2); })
+        .def("toList", [](const Vector& self) {
+            std::vector<double> values;
+            values.reserve(self.size());
+            for (size_t i = 0; i < self.size(); ++i) {
+                values.push_back(self.at(i));
+            }
+            return values;
+        });
+
+    py::class_<Quaternion>(m, "XsQuaternion")
+        .def(py::init<>())
+        .def("empty", [](const Quaternion& self) { return self.native().empty(); })
+        .def("w", [](const Quaternion& self) { return self.native().w(); })
+        .def("x", [](const Quaternion& self) { return self.native().x(); })
+        .def("y", [](const Quaternion& self) { return self.native().y(); })
+        .def("z", [](const Quaternion& self) { return self.native().z(); })
+        .def("toList", [](const Quaternion& self) {
+            return std::vector<double>{self.native().w(), self.native().x(), self.native().y(), self.native().z()};
+        });
+
+    py::class_<Matrix>(m, "XsMatrix")
+        .def(py::init<>())
+        .def("empty", [](const Matrix& self) { return self.native().empty(); })
+        .def("rows", [](const Matrix& self) { return static_cast<size_t>(self.native().rows()); })
+        .def("cols", [](const Matrix& self) { return static_cast<size_t>(self.native().cols()); })
+        .def("value", [](const Matrix& self, size_t row, size_t col) {
+            return self.native().value(static_cast<XsSize>(row), static_cast<XsSize>(col));
+        }, py::arg("row"), py::arg("col"))
+        .def("toList", [](const Matrix& self) {
+            std::vector<std::vector<double>> rows;
+            rows.reserve(static_cast<size_t>(self.native().rows()));
+            for (XsSize r = 0; r < self.native().rows(); ++r) {
+                std::vector<double> row;
+                row.reserve(static_cast<size_t>(self.native().cols()));
+                for (XsSize c = 0; c < self.native().cols(); ++c) {
+                    row.push_back(self.native().value(r, c));
+                }
+                rows.push_back(std::move(row));
+            }
+            return rows;
+        });
+
+    py::class_<CalibratedData>(m, "XsCalibratedData")
+        .def(py::init<>())
+        .def("acc", [](const CalibratedData& self) { return Vector(XsVector(self.native().m_acc)); })
+        .def("gyr", [](const CalibratedData& self) { return Vector(XsVector(self.native().m_gyr)); })
+        .def("mag", [](const CalibratedData& self) { return Vector(XsVector(self.native().m_mag)); });
+
+    py::class_<Pressure>(m, "XsPressure")
+        .def(py::init<>())
+        .def("pressure", [](const Pressure& self) { return self.native().m_pressure; })
+        .def("pressureAge", [](const Pressure& self) { return self.native().m_pressureAge; });
+
+    py::class_<AnalogInData>(m, "XsAnalogInData")
+        .def(py::init<>())
+        .def("data", [](const AnalogInData& self) { return self.native().m_data; });
+
+    py::class_<Range>(m, "XsRange")
+        .def(py::init<>())
+        .def("first", [](const Range& self) { return self.native().first(); })
+        .def("last", [](const Range& self) { return self.native().last(); })
+        .def("count", [](const Range& self) { return self.native().count(); })
+        .def("interval", [](const Range& self) { return self.native().interval(); })
+        .def("contains", [](const Range& self, int value) { return self.native().contains(value); }, py::arg("value"))
+        .def("empty", [](const Range& self) { return self.native().empty(); });
+
+    py::class_<TimeInfo>(m, "XsTimeInfo")
+        .def(py::init<>())
+        .def("nano", [](const TimeInfo& self) { return self.native().m_nano; })
+        .def("year", [](const TimeInfo& self) { return self.native().m_year; })
+        .def("month", [](const TimeInfo& self) { return self.native().m_month; })
+        .def("day", [](const TimeInfo& self) { return self.native().m_day; })
+        .def("hour", [](const TimeInfo& self) { return self.native().m_hour; })
+        .def("minute", [](const TimeInfo& self) { return self.native().m_minute; })
+        .def("second", [](const TimeInfo& self) { return self.native().m_second; })
+        .def("valid", [](const TimeInfo& self) { return self.native().m_valid; })
+        .def("utcOffset", [](const TimeInfo& self) { return self.native().m_utcOffset; });
+
     py::class_<FilterProfile>(m, "XsFilterProfile")
         .def(py::init<>())
         .def("empty", [](const FilterProfile& self) {
@@ -1539,9 +1790,89 @@ PYBIND11_MODULE(_core, m)
         .def(py::init<>())
         .def(py::init<const DataPacket&>())
         .def("empty", [](const DataPacket& self) { return self.native().empty(); })
+        .def("itemCount", [](const DataPacket& self) { return static_cast<size_t>(self.native().itemCount()); })
+        .def("deviceId", [](const DataPacket& self) { return DeviceId(self.native().deviceId()); })
+        .def("timeOfArrival", [](const DataPacket& self) { return self.native().timeOfArrival(); })
+        .def("estimatedTimeOfSampling", [](const DataPacket& self) { return self.native().estimatedTimeOfSampling(); })
+        .def("packetId", [](const DataPacket& self) { return self.native().packetId(); })
+        .def("rawAccelerationConverted", [](const DataPacket& self) { return Vector(self.native().rawAccelerationConverted()); })
+        .def("containsRawAcceleration", [](const DataPacket& self) { return self.native().containsRawAcceleration(); })
+        .def("rawGyroscopeDataConverted", [](const DataPacket& self) { return Vector(self.native().rawGyroscopeDataConverted()); })
+        .def("containsRawGyroscopeData", [](const DataPacket& self) { return self.native().containsRawGyroscopeData(); })
+        .def("rawGyroscopeTemperatureDataConverted", [](const DataPacket& self) { return Vector(self.native().rawGyroscopeTemperatureDataConverted()); })
+        .def("containsRawGyroscopeTemperatureData", [](const DataPacket& self) { return self.native().containsRawGyroscopeTemperatureData(); })
+        .def("rawMagneticFieldConverted", [](const DataPacket& self) { return Vector(self.native().rawMagneticFieldConverted()); })
+        .def("containsRawMagneticField", [](const DataPacket& self) { return self.native().containsRawMagneticField(); })
+        .def("rawTemperature", [](const DataPacket& self) { return self.native().rawTemperature(); })
+        .def("containsRawTemperature", [](const DataPacket& self) { return self.native().containsRawTemperature(); })
+        .def("velocityIncrement", [](const DataPacket& self) { return Vector(self.native().velocityIncrement()); })
+        .def("containsVelocityIncrement", [](const DataPacket& self) { return self.native().containsVelocityIncrement(); })
+        .def("calibratedAcceleration", [](const DataPacket& self) { return Vector(self.native().calibratedAcceleration()); })
+        .def("containsCalibratedAcceleration", [](const DataPacket& self) { return self.native().containsCalibratedAcceleration(); })
+        .def("orientationIncrement", [](const DataPacket& self) { return Quaternion(self.native().orientationIncrement()); })
+        .def("containsOrientationIncrement", [](const DataPacket& self) { return self.native().containsOrientationIncrement(); })
+        .def("calibratedGyroscopeData", [](const DataPacket& self) { return Vector(self.native().calibratedGyroscopeData()); })
+        .def("containsCalibratedGyroscopeData", [](const DataPacket& self) { return self.native().containsCalibratedGyroscopeData(); })
+        .def("calibratedMagneticField", [](const DataPacket& self) { return Vector(self.native().calibratedMagneticField()); })
+        .def("containsCalibratedMagneticField", [](const DataPacket& self) { return self.native().containsCalibratedMagneticField(); })
+        .def("correctedMagneticField", [](const DataPacket& self) { return Vector(self.native().correctedMagneticField()); })
+        .def("containsCorrectedMagneticField", [](const DataPacket& self) { return self.native().containsCorrectedMagneticField(); })
+        .def("calibratedData", [](const DataPacket& self) { return CalibratedData(self.native().calibratedData()); })
+        .def("containsCalibratedData", [](const DataPacket& self) { return self.native().containsCalibratedData(); })
+        .def("orientationQuaternion", [](const DataPacket& self) { return Quaternion(self.native().orientationQuaternion()); })
         .def("sampleTimeFine", [](const DataPacket& self) { return self.native().sampleTimeFine(); })
+        .def("containsSampleTimeFine", [](const DataPacket& self) { return self.native().containsSampleTimeFine(); })
+        .def("sampleTimeCoarse", [](const DataPacket& self) { return self.native().sampleTimeCoarse(); })
+        .def("containsSampleTimeCoarse", [](const DataPacket& self) { return self.native().containsSampleTimeCoarse(); })
+        .def("sampleTime64", [](const DataPacket& self) { return self.native().sampleTime64(); })
+        .def("containsSampleTime64", [](const DataPacket& self) { return self.native().containsSampleTime64(); })
+        .def("packetCounter8", [](const DataPacket& self) { return self.native().packetCounter8(); })
+        .def("containsPacketCounter8", [](const DataPacket& self) { return self.native().containsPacketCounter8(); })
+        .def("packetCounter", [](const DataPacket& self) { return self.native().packetCounter(); })
+        .def("containsPacketCounter", [](const DataPacket& self) { return self.native().containsPacketCounter(); })
+        .def("packetCounter32", [](const DataPacket& self) { return self.native().packetCounter32(); })
+        .def("containsPacketCounter32", [](const DataPacket& self) { return self.native().containsPacketCounter32(); })
+        .def("freeAcceleration", [](const DataPacket& self) { return Vector(self.native().freeAcceleration()); })
+        .def("containsFreeAcceleration", [](const DataPacket& self) { return self.native().containsFreeAcceleration(); })
+        .def("temperature", [](const DataPacket& self) { return self.native().temperature(); })
+        .def("containsTemperature", [](const DataPacket& self) { return self.native().containsTemperature(); })
+        .def("pressure", [](const DataPacket& self) { return Pressure(self.native().pressure()); })
+        .def("containsPressure", [](const DataPacket& self) { return self.native().containsPressure(); })
+        .def("containsPressureAge", [](const DataPacket& self) { return self.native().containsPressureAge(); })
+        .def("analogIn1Data", [](const DataPacket& self) { return AnalogInData(self.native().analogIn1Data()); })
+        .def("containsAnalogIn1Data", [](const DataPacket& self) { return self.native().containsAnalogIn1Data(); })
+        .def("analogIn2Data", [](const DataPacket& self) { return AnalogInData(self.native().analogIn2Data()); })
+        .def("containsAnalogIn2Data", [](const DataPacket& self) { return self.native().containsAnalogIn2Data(); })
+        .def("positionLLA", [](const DataPacket& self) { return Vector(self.native().positionLLA()); })
+        .def("containsPositionLLA", [](const DataPacket& self) { return self.native().containsPositionLLA(); })
+        .def("latitudeLongitude", [](const DataPacket& self) { return Vector(self.native().latitudeLongitude()); })
+        .def("containsLatitudeLongitude", [](const DataPacket& self) { return self.native().containsLatitudeLongitude(); })
+        .def("altitude", [](const DataPacket& self) { return self.native().altitude(); })
+        .def("containsAltitude", [](const DataPacket& self) { return self.native().containsAltitude(); })
+        .def("altitudeMsl", [](const DataPacket& self) { return self.native().altitudeMsl(); })
+        .def("containsAltitudeMsl", [](const DataPacket& self) { return self.native().containsAltitudeMsl(); })
+        .def("velocity", [](const DataPacket& self) { return Vector(self.native().velocity()); })
+        .def("containsVelocity", [](const DataPacket& self) { return self.native().containsVelocity(); })
+        .def("velocityIdentifier", [](const DataPacket& self) { return static_cast<int>(self.native().velocityIdentifier()); })
+        .def("coordinateSystemVelocity", [](const DataPacket& self) { return static_cast<int>(self.native().coordinateSystemVelocity()); })
+        .def("utcTime", [](const DataPacket& self) { return TimeInfo(self.native().utcTime()); })
+        .def("containsUtcTime", [](const DataPacket& self) { return self.native().containsUtcTime(); })
+        .def("frameRange", [](const DataPacket& self) { return Range(self.native().frameRange()); })
+        .def("containsFrameRange", [](const DataPacket& self) { return self.native().containsFrameRange(); })
+        .def("rssi", [](const DataPacket& self) { return self.native().rssi(); })
+        .def("containsRssi", [](const DataPacket& self) { return self.native().containsRssi(); })
+        .def("storedDeviceId", [](const DataPacket& self) { return DeviceId(self.native().storedDeviceId()); })
+        .def("containsStoredDeviceId", [](const DataPacket& self) { return self.native().containsStoredDeviceId(); })
+        .def("storedLocationId", [](const DataPacket& self) { return self.native().storedLocationId(); })
+        .def("containsStoredLocationId", [](const DataPacket& self) { return self.native().containsStoredLocationId(); })
+        .def("status", [](const DataPacket& self) { return self.native().status(); })
+        .def("containsStatus", [](const DataPacket& self) { return self.native().containsStatus(); })
+        .def("containsDetailedStatus", [](const DataPacket& self) { return self.native().containsDetailedStatus(); })
         .def("containsOrientation", [](const DataPacket& self) { return self.native().containsOrientation(); })
-        .def("orientationEuler", [](const DataPacket& self) { return Euler(self.native().orientationEuler()); });
+        .def("orientationIdentifier", [](const DataPacket& self) { return static_cast<int>(self.native().orientationIdentifier()); })
+        .def("coordinateSystemOrientation", [](const DataPacket& self) { return static_cast<int>(self.native().coordinateSystemOrientation()); })
+        .def("orientationEuler", [](const DataPacket& self) { return Euler(self.native().orientationEuler()); })
+        .def("orientationMatrix", [](const DataPacket& self) { return Matrix(self.native().orientationMatrix()); });
 
     py::class_<PyXsDotCallback, std::shared_ptr<PyXsDotCallback>>(m, "XsDotCallback")
         .def(py::init<>());
